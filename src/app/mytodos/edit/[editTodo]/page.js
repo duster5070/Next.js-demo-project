@@ -4,11 +4,7 @@ import { useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useSession, signIn } from "next-auth/react";
 export default function EditTodo() {
-  const { data: session } = useSession();
-  if (!session) {
-    signIn();
-    return <div>Loading...</div>;
-  }
+  const { status } = useSession();
   const router = useRouter();
   const { editTodo: id } = useParams();
   const [todo, setTodo] = useState({
@@ -16,10 +12,20 @@ export default function EditTodo() {
     title: "",
     completed: false,
   });
+
+  if (status === "loading") {
+    return <div>Loading...</div>;
+  }
+  if (status === "unauthenticated") {
+    signIn();
+    return <div>redirecting to Sign In page...</div>;
+  }
   useEffect(() => {
-    fetch(`http://localhost:3000/api/todos/${id}`)
-      .then((res) => res.json())
-      .then((data) => setTodo(data));
+    if (status === "authenticated") {
+      fetch(`http://localhost:3000/api/todos/${id}`)
+        .then((res) => res.json())
+        .then((data) => setTodo(data));
+    }
   }, [id]);
 
   const handleChange = (e) => {
